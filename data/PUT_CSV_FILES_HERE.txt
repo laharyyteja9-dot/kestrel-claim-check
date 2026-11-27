@@ -1,0 +1,1 @@
+Copy train.csv, test_unlabelled.csv, partners.csv and products.csv here. Do not upload them (policy section 10).

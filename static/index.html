@@ -1,0 +1,42 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Claim Check</title><style>
+body{font:15px/1.5 system-ui,sans-serif;background:#f4f5f7;color:#17202b;margin:0;padding:24px 16px}
+main{max-width:920px;margin:auto}h1{margin:0;font-size:24px}.sub{color:#566;margin:4px 0 18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;align-items:start}
+.card{background:#fff;border:1px solid #dde1e6;border-radius:10px;padding:18px}
+form{display:grid;grid-template-columns:1fr 1fr;gap:10px}label{font-size:13px;color:#455}
+input,select{width:100%;box-sizing:border-box;padding:8px;margin-top:3px;border:1px solid #c5ccd3;border-radius:6px;font:inherit}
+button{grid-column:1/-1;padding:11px;border:0;border-radius:6px;background:#174ea6;color:#fff;font:inherit;font-weight:600;cursor:pointer}
+#level{display:inline-block;padding:4px 12px;border-radius:20px;font-weight:700}
+.High{background:#fde2e1;color:#8c1d18}.Medium{background:#fff0c2;color:#6b4e00}.Low{background:#e6eaee;color:#334}
+#warn{color:#566;font-size:13px}#err{color:#8c1d18}</style></head><body><main>
+<h1>Kestrel Claim Check</h1><p class="sub">Helps choose which claims a person should review before payment.</p>
+<div class="grid"><div class="card"><form id="f">
+<label>Claim ID (optional)<input name="claim_id"></label>
+<label>Submitted (IST)<input name="submitted_at" placeholder="2026-10-01 14:30" required></label>
+<label>Partner ID<input name="partner_id" required></label><label>Product code (SKU)<input name="sku" required></label>
+<label>Product serial<input name="product_serial" required></label>
+<label>Claim amount (Rs)<input name="claim_amount_inr" type="number" min="1" step="any" required></label>
+<label>Days since purchase<input name="days_since_purchase" type="number" min="0" required></label>
+<label>Customer's earlier claims<input name="customer_prior_claims" type="number" min="0" required></label>
+<label>Photo attached<select name="photo_attached"><option value="Y">Yes</option><option value="N">No</option></select></label>
+<label>Partner inspected<select name="partner_inspected"><option value="Y">Yes</option><option value="N">No</option></select></label>
+<button>Check claim</button></form></div>
+<div class="card" aria-live="polite"><div id="empty">Enter a claim and press <b>Check claim</b>.</div><div id="err"></div>
+<div id="out" hidden><span id="level"></span><p>Ranking score: <b id="score"></b> (0 to 1)</p>
+<h3>What to do</h3><p id="action"></p><button type="button" id="add">Add to review queue</button><p id="places" role="status"></p><h3>Why</h3><ul id="why"></ul><ul id="warn"></ul></div></div></div></main>
+<script>
+const $=i=>document.getElementById(i);
+const list=(el,a)=>{el.replaceChildren(...a.map(t=>{const li=document.createElement('li');li.textContent=t;return li}))};
+let current='';
+$('add').onclick=async()=>{try{const r=await fetch('/queue',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({claim_id:current})});
+const d=await r.json();$('places').textContent=r.ok?`In the queue for ${d.month}. Places used: ${d.places_used} of ${d.places_limit}.`:d.error}
+catch(x){$('places').textContent='Could not reach the service.'}};
+$('f').addEventListener('input',()=>{$('out').hidden=true;$('empty').hidden=false});
+$('f').onsubmit=async e=>{e.preventDefault();$('empty').hidden=true;$('out').hidden=true;$('err').textContent='';
+try{const r=await fetch('/score',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(e.target)))});
+const d=await r.json();if(!r.ok){$('err').textContent=d.error;return}
+$('level').textContent=d.priority+' review priority';$('level').className=d.priority;$('score').textContent=d.score.toFixed(3);
+$('action').textContent=d.suggested_action;list($('why'),d.reasons);list($('warn'),d.warnings);current=d.claim_id;$('places').textContent=`Review places used this month: ${d.places_used} of ${d.places_limit}.`;$('out').hidden=false}
+catch(x){$('err').textContent='Could not reach the service. Is app.py running?'}};
+</script></body></html>

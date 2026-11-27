@@ -1,0 +1,7 @@
+data/*
+!data/PUT_CSV_FILES_HERE.txt
+__pycache__/
+.venv/
+*.pdf
+*.tmp
+results_*.csv
